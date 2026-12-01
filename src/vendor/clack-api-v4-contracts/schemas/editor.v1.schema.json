@@ -684,6 +684,9 @@
             "max_concurrent",
             "request_timeout_ms"
           ]
+        },
+        "workspace": {
+          "$ref": "#/$defs/publicWorkspace"
         }
       },
       "required": [
@@ -1470,6 +1473,120 @@
     },
     "jobUpdatedPayload": {
       "$ref": "#/$defs/jobState"
+    },
+    "publicWorkspace": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "공개 데이터 스키마의 루트 키만 포함한 작업공간 분류. 비공개 필드 키·라벨·역할은 포함하지 않습니다. SDK 1.2.0 이상에만 선택적으로 제공합니다.",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "category": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 64
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "content",
+                  "category",
+                  "template"
+                ]
+              },
+              "section": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_:-]{0,63}$"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "uniqueItems": true
+              },
+              "visibility": {
+                "const": "public"
+              }
+            },
+            "required": [
+              "key",
+              "scope",
+              "section",
+              "title",
+              "roles",
+              "visibility"
+            ]
+          }
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_:-]{0,63}$"
+              },
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "content",
+                  "category",
+                  "template"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "id",
+              "scope",
+              "title",
+              "fields"
+            ]
+          }
+        }
+      },
+      "required": [
+        "version",
+        "category",
+        "fields",
+        "sections"
+      ]
     }
   }
 }

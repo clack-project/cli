@@ -169,7 +169,7 @@ test('platform_skill_push는 로컬 스킬 패키지를 CLACK_TOKEN으로 검증
   await mkdir(dir);
   await writeFile(join(dir, 'SKILL.md'), '---\nname: my-skill\ndescription: 제작 지침을 적용합니다\nmetadata:\n  version: 1.0.0\n---\n\n안전하게 제작하세요.\n');
   await writeFile(join(dir, 'clack.skill.json'), JSON.stringify({ manifest_version: 1, name: 'my-skill', version: '1.0.0', type: 'instruction',
-    display: { title: { ko: '내 스킬' }, summary: { ko: '제작 지침' }, category: 'story' },
+    display: { title: { ko: '내 스킬' }, summary: { ko: '제작 지침' }, category: 'play' },
     authoring: { modes: ['agent'], surfaces: ['cli'] }, output: { content_kind: 'html' } }));
   const skillId = '00000000-0000-4000-8000-000000000003';
   const versionId = '00000000-0000-4000-8000-000000000004';

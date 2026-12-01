@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const publicReusePurposeSchema = z.enum(['content', 'template']).default('content');
 export const publicContentSearchSchema = z.object({ q: z.string().max(100).optional(), cursor: z.string().max(2048).optional(),
   limit: z.coerce.number().int().min(1).max(20).default(20), reusable: z.enum(['true', 'false']).default('false'),
-  purpose: publicReusePurposeSchema, lang: z.enum(['ko', 'en']).optional() }).strict();
+  purpose: publicReusePurposeSchema, lang: z.enum(['ko', 'en', 'ja']).optional() }).strict();
 export const publicContentIdSchema = z.uuid();
 export const publicContentInspectSchema = z.object({ content_id: publicContentIdSchema, purpose: publicReusePurposeSchema }).strict();
 export const publicAssetDownloadSchema = z.object({ version_id: z.uuid(), grant_revision: z.coerce.number().int().nonnegative(), purpose: publicReusePurposeSchema }).strict();

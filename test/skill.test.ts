@@ -16,7 +16,7 @@ import { prepareSkillPackage } from '../src/lib/skill-package.js';
 const skillId = '00000000-0000-4000-8000-000000000001';
 const versionId = '00000000-0000-4000-8000-000000000002';
 const manifest = { manifest_version: 1, name: 'my-skill', version: '1.0.0', type: 'instruction',
-  display: { title: { ko: '내 스킬' }, summary: { ko: '제작 지침' }, category: 'story' },
+  display: { title: { ko: '내 스킬' }, summary: { ko: '제작 지침' }, category: 'play' },
   authoring: { modes: ['agent'], surfaces: ['cli'] }, output: { content_kind: 'html' } };
 
 async function fixture() {

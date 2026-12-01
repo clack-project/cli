@@ -1,5 +1,6 @@
 /** 모노레포 clack-types/models/user.ts에서 복사한 파일이다. 이 파일을 직접 수정하지 말고
  * `scripts/sync-vendor-types.mjs`로 갱신한다. */
+import type { Lang } from '../i18n/langs.js';
 import type { MannerTemperature } from './trade-review.js';
 
 /**
@@ -38,7 +39,7 @@ export type AnonymousUserSummary = UserSummary & {
 };
 
 export type PublicUserProfile = UserSummary & {
-  custom_page?: import('../custom-pages.js').CustomPageDescriptor | null;
+  custom_page?: import('../custom-pages.js').CustomPageDescriptor<'profile'> | null;
   instagram: string | null;
   birth: string | null;
   seller_intro: string | null;
@@ -51,7 +52,7 @@ export type User = {
   /** 가입 시 정한 서비스 범위. 언어 변경으로 바뀌지 않는다. */
   service_region?: 'KR' | 'GLOBAL';
   /** 앱에서 동기화한 화면 언어. 내 정보 조회에서만 제공한다. */
-  app_language?: 'ko' | 'en';
+  app_language?: Lang;
   id: number;
   type: string;
   uid: string | null;
@@ -86,8 +87,6 @@ export type User = {
   updated_at: string | null;
   manner_temperature?: MannerTemperature;
   user_level?: UserLevel;
-  /** 앱인클랙 워크스페이스 멤버 여부 — GET /v4/me 에서만 세팅(다른 serializeUser 소비 라우트는 미포함, 부재 시 false 취급) */
-  mini_app_workspace_member?: boolean;
 };
 
 export type SellerIntroUpdate = {

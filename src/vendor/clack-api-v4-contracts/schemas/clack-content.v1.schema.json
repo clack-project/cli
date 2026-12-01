@@ -27,7 +27,15 @@
           "ai.completion",
           "cash.purchase",
           "ai.image",
-          "media.image"
+          "media.image",
+          "community.posts",
+          "messaging.direct",
+          "connections.invoke",
+          "ai.video",
+          "ai.transcription",
+          "ai.speech",
+          "media.audio",
+          "media.video"
         ]
       },
       "uniqueItems": true
@@ -46,6 +54,12 @@
     },
     "items": {
       "$ref": "#/$defs/items"
+    },
+    "community": {
+      "$ref": "#/$defs/community"
+    },
+    "connections": {
+      "$ref": "#/$defs/connections"
     },
     "config": {
       "type": "object"
@@ -67,6 +81,27 @@
         "skill",
         "version"
       ]
+    },
+    "messaging": {
+      "$ref": "#/$defs/messaging"
+    },
+    "host_requirements": {
+      "type": "array",
+      "description": "이 콘텐츠가 동작하려면 앱(호스트)이 꼭 지원해야 하는 매체 기능. 서버는 견적 발급·작업 접수에서 캐시 예약 전에 실행(launch) 기록의 앱 기능과 대조해 부족하면 403 HOST_UPDATE_REQUIRED(details.missing)로 거절한다. 콘텐츠 JS의 supports() 결과는 신뢰하지 않는다. 선언하지 않으면 실행은 허용되고 저장·공유만 앱 업데이트 안내로 대체된다. 재생(media.play.*)은 현재 앱 변경 없이 되지만 값은 받아 둔다(launch 기록의 앱 기능 목록과 같은 6종).",
+      "items": {
+        "type": "string",
+        "enum": [
+          "media.export.video",
+          "media.export.audio",
+          "media.pick.video",
+          "media.pick.audio",
+          "media.play.video",
+          "media.play.audio"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 6,
+      "uniqueItems": true
     }
   },
   "required": [
@@ -79,6 +114,37 @@
     "config"
   ],
   "$defs": {
+    "connections": {
+      "type": "array",
+      "description": "승인된 외부 API 연결 선언(P6). connection은 제작자 연결 slug, operations는 이 버전이 호출할 연산 이름이다. 실행은 연결 승인본과 버전별 허용(grant)에 있는 조합만 통과한다.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "connection": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,47}$"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*){0,2}$",
+              "maxLength": 64
+            },
+            "minItems": 1,
+            "maxItems": 16,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "connection",
+          "operations"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 4
+    },
     "collection": {
       "type": "object",
       "additionalProperties": false,
@@ -129,6 +195,14 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 3650
+        },
+        "value_profile": {
+          "type": "string",
+          "enum": [
+            "scalar-v1",
+            "json-v1"
+          ],
+          "description": "shared 컬렉션 값 프로파일(P3 공유 JSON 확장). 생략 시 scalar-v1(참거짓·안전 정수·식별자 문자열만). json-v1은 문자열·유한한 수·참거짓·null·배열·중첩 객체를 허용하되 깊이 8·노드 2,000·배열 500·객체당 키 100·키 패턴 ^[A-Za-z_][A-Za-z0-9_-]{0,63}$·금지 문자 규칙을 적용한다. 같은 이름 컬렉션의 json-v1→scalar-v1 하향은 새 버전 업로드에서 거부된다."
         }
       },
       "required": [
@@ -155,7 +229,8 @@
             "properties": {
               "write": false,
               "per_viewer_max_docs": false,
-              "sort_fields": false
+              "sort_fields": false,
+              "value_profile": false
             }
           }
         },
@@ -274,6 +349,117 @@
       "additionalProperties": {
         "$ref": "#/$defs/item"
       }
+    },
+    "community_board": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "write": {
+          "type": "string",
+          "enum": [
+            "viewer",
+            "creator"
+          ]
+        },
+        "replies": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "community": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "boards": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/community_board"
+          },
+          "maxProperties": 4
+        },
+        "comments": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "content",
+                  "post",
+                  "scene"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 3,
+              "uniqueItems": true
+            },
+            "replies": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "targets"
+          ]
+        }
+      }
+    },
+    "messaging": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "비동기 일대일 쪽지 선언 블록(P5). 권한 messaging.direct와 함께 선언한다. 원문은 CLACK 호스트 시트에만 있고 제작자 코드·SDK·서버 키에는 전달되지 않는다. contact_default는 이 콘텐츠에서 아직 정책을 고르지 않은 이용자에게 적용하는 연락 허용 기본값이며 이용자가 바꿀 수 있다(open은 같은 콘텐츠 이용자가 바로 대화를 열 수 있음).",
+      "properties": {
+        "kind": {
+          "const": "direct"
+        },
+        "contact_default": {
+          "type": "string",
+          "enum": [
+            "invite_only",
+            "open"
+          ]
+        },
+        "entry_label": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ko": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "required": [
+            "ko"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ]
     }
   }
 }
