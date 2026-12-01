@@ -1,5 +1,7 @@
 // 모노레포 clack-api-v4/contracts/platform/authoring-semantics.mjs에서 복사한 파일이다. 이 파일을 직접 수정하지 말고
 // scripts/sync-vendor-types.mjs로 갱신한다.
+import { inspectAuthoringWorkspace } from './authoring-workspace.mjs';
+
 /**
  * 데이터 문서 스키마(output-data.v1)를 로컬 `$ref`까지 따라가며 노드마다 `visit(node, info)`를 부른다.
  * `info`는 `{ pointer, depth, root, visibility, refs }`이며 순환 참조는 따라가지 않고 `info.cycle`로 알린다.
@@ -81,6 +83,16 @@ export const SEMANTICS_NOTES = {
   content_ref_import_chain: () => '다른 content_ref 필드로 가져올 수 없습니다.',
   source_without_content_ref: () => 'x-clack-source는 content_ref에만 선언합니다.',
   image_list_declaration: () => 'image_list에는 객체 배열과 자산 선언이 필요합니다.',
+  // 모든 유형의 선언 기반 작업공간
+  workspace_binding_scope: () => '공통 역할 연결은 카테고리 범위의 섹션에서만 선언합니다.',
+  workspace_binding_duplicate: () => '같은 카테고리 공통 역할을 두 섹션에서 선언할 수 없습니다.',
+  workspace_binding_field: () => '공통 역할은 같은 섹션에 포함된 실제 루트 필드만 가리킬 수 있습니다.',
+  workspace_section_duplicate: () => '작업공간 섹션 식별자는 중복할 수 없습니다.',
+  workspace_field_missing: () => '작업공간이 가리키는 루트 필드가 없습니다.',
+  workspace_field_duplicate: () => '한 입력 필드는 하나의 작업공간 섹션에만 놓을 수 있습니다.',
+  workspace_scope_conflict: () => '출력·공통 규격이 소유하는 필드를 다른 범위의 섹션으로 옮길 수 없습니다.',
+  workspace_category_mismatch: () => '캐릭터 공통 규격은 캐릭터챗 분류에서만 사용할 수 있습니다.',
+  workspace_category_missing: () => '카테고리 입력 섹션을 선언하려면 템플릿의 분류가 필요합니다.',
   // 공통 캐릭터 정보 수신 선언(authoring.common, 규격 clack.character.common v1)
   common_template_only: () => '공통 정보 수신 선언(authoring.common)은 modes에 template이 있고 authoring.editor가 없는 폼 스킬만 쓸 수 있습니다.',
   common_field_duplicate: () => '한 폼 필드를 두 곳 이상의 공통 정보 항목에 연결할 수 없습니다.',
@@ -137,12 +149,12 @@ export const CHARACTER_COMMON_SPEC = {
   fields: {
     name: { kind: 'text', visibility: 'public', min: 1, max: 30, required: true },
     tagline: { kind: 'text', visibility: 'public', min: 1, max: 60, required: true },
-    appearance: { kind: 'text', visibility: 'private', max: 500 },
-    personality: { kind: 'text', visibility: 'private', max: 1000 },
-    speech_style: { kind: 'text', visibility: 'private', max: 500 },
-    background: { kind: 'text', visibility: 'private', max: 2000 },
-    relationship: { kind: 'text', visibility: 'private', max: 300 },
-    prohibitions: { kind: 'list', visibility: 'private', max: 10, item_max: 60 },
+    appearance: { kind: 'text', visibility: 'private', max: 20000 },
+    personality: { kind: 'text', visibility: 'private', max: 20000 },
+    speech_style: { kind: 'text', visibility: 'private', max: 20000 },
+    background: { kind: 'text', visibility: 'private', max: 20000 },
+    relationship: { kind: 'text', visibility: 'private', max: 20000 },
+    prohibitions: { kind: 'list', visibility: 'private', max: 20000, item_max: 20000 },
   },
   listing: {
     rating: { kind: 'rating', visibility: 'public', values: ['all', '12', '15'] },
@@ -152,6 +164,7 @@ export const CHARACTER_COMMON_SPEC = {
   images: {
     portrait: { kind: 'image', visibility: 'public' },
     cover: { kind: 'image', visibility: 'public' },
+    background: { kind: 'image', visibility: 'public' },
     gallery: { kind: 'image_list', visibility: 'public', max: 6 },
   },
 };
@@ -309,6 +322,14 @@ export function inspectAuthoringSemantics(skill, form, data) {
   const errors = [];
   const fail = (path, code, args) => errors.push({ path, message: SEMANTICS_NOTES[code](args ?? {}), code, ...(args ? { args } : {}) });
   inspectEditorSemantics(skill, data, fail);
+  for (const issue of inspectAuthoringWorkspace(skill, form ?? data)) fail(issue.path, issue.code);
+  if (skill.authoring?.multilingual && form) {
+    for (const [key, visibility] of [['conversation_locales', 'public'], ['conversation_locale_private', 'private']]) {
+      const field = form?.properties?.[key];
+      if (!field || field.type !== 'string' || field['x-clack-widget'] !== 'textarea') fail(`/authoring/multilingual/${key}`, 'form_field_missing');
+      else if (field['x-clack-visibility'] !== visibility) fail(`/authoring/multilingual/${key}`, 'common_visibility_mismatch');
+    }
+  }
   const tools = skill.authoring?.tools ?? [];
   if (new Set(tools.map((tool) => tool.tool)).size !== tools.length) fail('/authoring/tools', 'tool_duplicate');
   for (const tool of tools) if (tool.batch_max > tool.max_calls) fail('/authoring/tools', 'tool_batch_over_calls');

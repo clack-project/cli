@@ -1,3 +1,4 @@
+import { SUPPORTED_LANGS } from '../vendor/clack-types/i18n/langs.js';
 import { downloadCreatorExport } from '../lib/content-export.js';
 import { registerPublicContentCommands } from './public-content.js';
 import { prepareContentThumbnail, uploadContentThumbnail, thumbnailLinkFailure } from '../lib/content-thumbnail.js';
@@ -18,9 +19,9 @@ const uuid = (value: unknown): string => parse(z.uuid(), value);
 
 /**
  * 서버 `creatorContentUpdateSchema`(PATCH /v4/creator/contents/:id)와 필드·길이를 맞춘 사본이다.
- * 서버가 최종 판정하고 CLI는 명백히 거부될 값만 요청 전에 막는다. 언어는 서버 SUPPORTED_LANGS(ko·en)와 같다.
+ * 서버가 최종 판정하고 CLI는 명백히 거부될 값만 요청 전에 막는다. 언어는 서버 SUPPORTED_LANGS(ko·en·ja)와 같다.
  */
-const METADATA_LANGS = ['ko', 'en'] as const;
+const METADATA_LANGS = SUPPORTED_LANGS;
 const TAG_PATTERN = /^[\p{L}\p{M}\p{N}_]{1,30}$/u;
 const localizedEntry = z.object({
   title: z.string().trim().max(120),
@@ -37,7 +38,7 @@ export const updateSchema = z.object({
   thumbnail_id: z.uuid().nullable().optional(),
   header_visibility: z.enum(['always', 'gesture']).nullable().optional(),
   expected_revision: z.number().int().min(0).optional(),
-  target_langs: z.array(z.enum(METADATA_LANGS)).max(2).optional(),
+  target_langs: z.array(z.enum(METADATA_LANGS)).max(METADATA_LANGS.length).optional(),
   metadata_mode: z.enum(['single', 'localized']).optional(),
   metadata_lang: z.enum(METADATA_LANGS).nullable().optional(),
   localized_metadata: z.partialRecord(z.enum(METADATA_LANGS), localizedEntry).nullable().optional(),
@@ -150,9 +151,9 @@ export function registerContentCommands(program: Command, runtime: Runtime): voi
     .addOption(new Option('--header-visibility <mode>', '헤더: always(상시), gesture(세 손가락 탭), auto(기본 세 손가락 탭)').choices(['always', 'gesture', 'auto']))
     .addOption(new Option('--thumbnail-file <file>', '로컬 썸네일 이미지 업로드 후 연결').conflicts('thumbnailId'))
     .addOption(new Option('--thumbnail-id <uuid|none>', '발급받은 썸네일 ID 또는 기본 이미지').conflicts('thumbnailFile'))
-    .option('--target-langs <languages>', '본문 지원 언어: ko,en')
+    .option('--target-langs <languages>', '본문 지원 언어: ko,en,ja')
     .option('--metadata-mode <mode>', 'single 또는 localized')
-    .option('--metadata-lang <language>', '대표 언어: ko 또는 en')
+    .option('--metadata-lang <language>', '대표 언어: ko, en 또는 ja')
     .option('--localized-metadata <json>', '언어별 제목·설명·태그·썸네일·원작 표기 JSON'), async (ctx, _args, opts) => {
     const body = parse(createSchema, { title: opts.title, description: opts.description, kind: opts.kind, policy_version: opts.policyVersion, target_langs: opts.targetLangs === undefined ? undefined : csv(opts.targetLangs), metadata_mode: opts.metadataMode, metadata_lang: opts.metadataLang, localized_metadata: opts.localizedMetadata === undefined ? undefined : jsonOption('--localized-metadata', opts.localizedMetadata), header_visibility: opts.headerVisibility === undefined ? undefined : opts.headerVisibility === 'auto' ? null : opts.headerVisibility, thumbnail_id: opts.thumbnailId === undefined ? undefined : opts.thumbnailId === 'none' ? null : opts.thumbnailId });
     await saveWithThumbnail(ctx, 'POST', '/v4/creator/contents', body, opts.thumbnailFile);
@@ -164,9 +165,9 @@ export function registerContentCommands(program: Command, runtime: Runtime): voi
     .addOption(new Option('--header-visibility <mode>', '헤더: always(상시), gesture(세 손가락 탭), auto(기본 세 손가락 탭)').choices(['always', 'gesture', 'auto']))
     .addOption(new Option('--thumbnail-file <file>', '로컬 썸네일 이미지 업로드 후 연결').conflicts('thumbnailId'))
     .addOption(new Option('--metadata-mode <mode>', '메타데이터 입력 방식').choices(['single', 'localized']))
-    .option('--metadata-lang <ko|en|none>', '대표 언어')
+    .option('--metadata-lang <ko|en|ja|none>', '대표 언어')
     .option('--expected-revision <number>', '조회한 콘텐츠 revision과 다르면 변경 거절')
-    .option('--target-langs <languages>', '본문 지원 언어: ko,en (다른 언어 접근은 차단하지 않음)')
+    .option('--target-langs <languages>', '본문 지원 언어: ko,en,ja (다른 언어 접근은 차단하지 않음)')
     .option('--localized-metadata <json|none>', '대표 언어 외 언어별 제목·설명 JSON, 예: \'{"en":{"title":"Title","description":"About"}}\'')
     .option('--tags <list>', '해시태그를 쉼표로 구분해 통째 교체, 빈 문자열이면 모두 삭제'), async (ctx, [id], opts) => {
     const body = parse(updateSchema, {
@@ -183,7 +184,7 @@ export function registerContentCommands(program: Command, runtime: Runtime): voi
     await saveWithThumbnail(ctx, 'PATCH', `/v4/creator/contents/${uuid(id)}`, body, opts.thumbnailFile, uuid(id));
   });
   runtime.action(content.command('thumbnail <file>').description('로컬 썸네일 업로드와 선택적 콘텐츠 연결 (creator-content:write)')
-    .option('--content <uuid>', '업로드 후 이 콘텐츠에 연결').addOption(new Option('--lang <language>', '추가 언어의 썸네일로 연결').choices(['ko', 'en'])), async (ctx, [file], opts) => {
+    .option('--content <uuid>', '업로드 후 이 콘텐츠에 연결').addOption(new Option('--lang <language>', '추가 언어의 썸네일로 연결').choices(METADATA_LANGS)), async (ctx, [file], opts) => {
     const contentId = opts.content === undefined ? undefined : uuid(opts.content);
     if (opts.lang && !contentId) throw new CliError('--lang은 --content와 함께 사용하세요.');
     const image = await prepareContentThumbnail(ctx, file);

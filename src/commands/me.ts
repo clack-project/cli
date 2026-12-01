@@ -33,7 +33,7 @@ export function registerMeCommands(program: Command, runtime: Runtime): void {
     if (ctx.options.dryRun) { ctx.output({ dry_run: true, method: 'PATCH', path: '/v4/me/password', message: '비밀번호 입력 검증 완료' }); return; }
     await mutate(ctx, 'PATCH', '/v4/me/password', { current_password, new_password, password_confirmation });
   });
-  runtime.action(me.command('notifications').command('set').option('--marketing <on|off>', '마케팅 수신', onOff).option('--langs <langs>', '선호 언어 (ko,en)').option('--allow-notification <on|off>', '알림 수신', onOff), async (ctx, _args, opts) => {
+  runtime.action(me.command('notifications').command('set').option('--marketing <on|off>', '마케팅 수신', onOff).option('--langs <langs>', '선호 언어 (ko,en,ja)').option('--allow-notification <on|off>', '알림 수신', onOff), async (ctx, _args, opts) => {
     const operations: Array<{ path: string; method: string; body: unknown }> = [];
     if (opts.marketing !== undefined) operations.push({ path: '/v4/me/marketing-push-consent', method: 'PATCH', body: { consent: opts.marketing } });
     if (opts.langs !== undefined) operations.push({ path: '/v4/me/langs', method: 'PUT', body: { langs: parse(langsSchema, csv(opts.langs)) } });

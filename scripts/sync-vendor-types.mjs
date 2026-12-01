@@ -128,10 +128,12 @@ export function inspectPublicDataStrings(value: unknown): string[];
 // [모노레포 상대 경로, vendor 목적지 상대 경로, 변환 함수]. vendor/ 아래 구성의 단일 원본 목록이다.
 const ENTRIES = [
   { source: 'clack-types/models/channel.ts', dest: 'src/vendor/clack-types/models/channel.ts', transform: withTsHeader },
+  { source: 'clack-types/i18n/langs.ts', dest: 'src/vendor/clack-types/i18n/langs.ts', transform: withTsHeader },
   { source: 'clack-types/models/user.ts', dest: 'src/vendor/clack-types/models/user.ts', transform: withTsHeader },
   { source: 'clack-types/models/trade-review.ts', dest: 'src/vendor/clack-types/models/trade-review.ts', transform: withTsHeader },
   { source: 'clack-types/custom-pages.ts', dest: 'src/vendor/clack-types/custom-pages.ts', transform: withTsHeader },
   { source: 'clack-types/platform.generated.ts', dest: 'src/vendor/clack-types/platform-server.generated.ts', transform: withPlatformServerSubset },
+  { source: 'clack-api-v4/contracts/platform/authoring-workspace.mjs', dest: 'src/vendor/clack-api-v4-contracts/authoring-workspace.mjs', transform: withMjsHeader },
   { source: 'clack-api-v4/contracts/platform/authoring-semantics.mjs', dest: 'src/vendor/clack-api-v4-contracts/authoring-semantics.mjs', transform: withMjsHeader },
   { source: 'clack-api-v4/contracts/platform/authoring-semantics.d.mts', dest: 'src/vendor/clack-api-v4-contracts/authoring-semantics.d.mts', transform: withTsHeader },
   { source: 'clack-api-v4/contracts/platform/schemas/clack-skill.v1.schema.json', dest: 'src/vendor/clack-api-v4-contracts/schemas/clack-skill.v1.schema.json', transform: withJsonComment },

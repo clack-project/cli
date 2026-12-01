@@ -621,3 +621,15 @@ test('저장된 디바이스 요청은 0600으로 보관되고 device_code는 �
     assert.ok(!redactText(`오류: ${deviceCode}`).includes(deviceCode));
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
+
+test('일본어 프로필 설정과 환경 변수에서 동일한 요청 언어를 얻는다', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'clack-ja-'));
+  try {
+    const store = new ConfigStore({ CLACK_CONFIG_DIR: directory });
+    await store.setConfig('default', 'lang', 'ja');
+    assert.equal((await store.resolve()).lang, 'ja');
+    await store.setConfig('default', 'lang', 'ko');
+    const fromEnv = new ConfigStore({ CLACK_CONFIG_DIR: directory, CLACK_LANG: 'ja' });
+    assert.equal((await fromEnv.resolve()).lang, 'ja');
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});

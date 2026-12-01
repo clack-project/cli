@@ -40,6 +40,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
             }
           },
           "required": [
@@ -56,6 +61,11 @@
               "maxLength": 200
             },
             "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "ja": {
               "type": "string",
               "minLength": 1,
               "maxLength": 200
@@ -85,8 +95,9 @@
             "quiz",
             "worldbuilding",
             "gallery",
-            "story",
-            "agent_tool"
+            "agent_tool",
+            "play",
+            "illustration"
           ]
         },
         "tags": {
@@ -111,6 +122,11 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 1000
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
             }
           },
           "required": [
@@ -122,6 +138,17 @@
           "type": "object",
           "properties": {
             "en": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "minItems": 1,
+              "maxItems": 10,
+              "uniqueItems": true
+            },
+            "ja": {
               "type": "array",
               "items": {
                 "type": "string",
@@ -145,6 +172,11 @@
               "maxLength": 1000
             },
             "en": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "ja": {
               "type": "string",
               "minLength": 1,
               "maxLength": 1000
@@ -395,6 +427,10 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 200
+                },
+                "ja": {
+                  "type": "string",
+                  "maxLength": 200
                 }
               },
               "required": [
@@ -553,6 +589,10 @@
                 "gallery": {
                   "type": "string",
                   "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+                },
+                "background": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_-]{0,31}$"
                 }
               }
             },
@@ -566,6 +606,95 @@
             "spec_version",
             "format",
             "fields"
+          ]
+        },
+        "multilingual": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "version",
+            "public_field",
+            "private_field"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "public_field": {
+              "const": "conversation_locales"
+            },
+            "private_field": {
+              "const": "conversation_locale_private"
+            }
+          }
+        },
+        "workspace": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "제작 작업공간의 카테고리·템플릿 입력 구역 선언. 전체 공통 정보는 output.metadata/intro, 캐릭터 공통 값은 authoring.common 매핑을 사용하며 여기에서 중복 정의하지 않습니다. 폼·데이터 문서 모두 루트 필드 키를 참조합니다.",
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "sections": {
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "category",
+                      "template"
+                    ]
+                  },
+                  "fields": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+                    }
+                  },
+                  "bindings": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "description": "카테고리 공통 역할의 안정적인 키에서 이 섹션의 실제 루트 필드로 가는 매핑. 같은 카테고리·역할을 선언한 템플릿은 필드 이름이 달라도 전달 가능하며 타입·한도는 전달 대상 스키마로 다시 검증합니다.",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "scope",
+                  "fields"
+                ]
+              }
+            }
+          },
+          "required": [
+            "version",
+            "sections"
           ]
         }
       },
@@ -593,8 +722,9 @@
             "quiz",
             "worldbuilding",
             "gallery",
-            "story",
-            "agent_tool"
+            "agent_tool",
+            "play",
+            "illustration"
           ]
         },
         "template": {
@@ -977,6 +1107,23 @@
       "properties": {
         "sdk_version": {
           "const": 1
+        },
+        "character_document_version": {
+          "const": 1,
+          "description": "전체 캐릭터 제작 문서의 공개·비공개 실행 계약 지원 버전"
+        },
+        "character_display_formats": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "novel",
+              "chat"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "description": "동일 작품·방 안에서 전환 가능한 캐릭터챗 표현 형식"
         },
         "capabilities": {
           "type": "array",

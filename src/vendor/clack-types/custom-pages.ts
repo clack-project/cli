@@ -7,9 +7,20 @@ export interface ContentPresentation {
   color_scheme: 'light' | 'dark';
 }
 
-export interface CustomPageDescriptor {
+export type CustomPageTargetType = 'profile' | 'space' | 'space_opening';
+
+/** 관리자 목록과 상세에서 커스텀 페이지를 구분한다. */
+export interface AdminCustomPageTarget {
+  target_type: CustomPageTargetType;
+  space_id?: string | null;
+}
+
+/** 세계관 인트로 심사에서 서버가 제공하는 결정 종류. */
+export type WorldOpeningAdminReviewAction = 'approve' | 'reject';
+
+export interface CustomPageDescriptor<T extends CustomPageTargetType = CustomPageTargetType> {
   id: string;
-  target_type: 'profile' | 'space';
+  target_type: T;
   user_id: number | null;
   space_id: string | null;
   content_id: string;
@@ -21,7 +32,7 @@ export interface CustomPageDescriptor {
 
 export interface CustomPage {
   id: string;
-  target_type: 'profile' | 'space';
+  target_type: CustomPageTargetType;
   user_id: number | null;
   space_id: string | null;
   owner_user_id: number;
@@ -31,3 +42,27 @@ export interface CustomPage {
   published_version_id: string | null;
   revision: number;
 }
+
+export const CREATOR_CONTENT_REJECTION_APPEAL_STATUSES = ['pending', 'accepted', 'upheld', 'stale'] as const;
+export type CreatorContentRejectionAppealStatus = (typeof CREATOR_CONTENT_REJECTION_APPEAL_STATUSES)[number];
+export type WorldOpeningRejectionAppealTarget = { version_id: string; decision_key: string };
+export type WorldOpeningRejectionAppeal = WorldOpeningRejectionAppealTarget & {
+  id: string;
+  page_id: string;
+  space_id: string | null;
+  statement: string;
+  status: CreatorContentRejectionAppealStatus;
+  decision_reason: string | null;
+  created_at: string;
+  decided_at: string | null;
+};
+export type WorldOpeningRejectionAppealLatest = {
+  target: WorldOpeningRejectionAppealTarget | null;
+  appeal: WorldOpeningRejectionAppeal | null;
+};
+export type AdminWorldOpeningRejectionAppeal = WorldOpeningRejectionAppeal & {
+  content_id: string;
+  bundle_hash: string;
+  creator_user_id: number;
+  admin_user_id: number | null;
+};

@@ -1,3 +1,4 @@
+import { isSupportedLang, SUPPORTED_LANGS, type Lang } from '../vendor/clack-types/i18n/langs.js';
 import { chmod, lstat, mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -14,7 +15,7 @@ const DEFAULT_PROFILE = 'default';
 // 아무 것도 없을 때만 읽기 호환으로 이어서 쓴다(다음 로그인 시 자연스럽게 'default'로 옮겨간다).
 const LEGACY_DEFAULT_PROFILE = 'prod';
 export interface ProfileConfig {
-  env?: 'prod' | 'dev'; base_url?: string; time?: 'local' | 'utc'; lang?: 'ko' | 'en'; output?: 'json' | 'human';
+  env?: 'prod' | 'dev'; base_url?: string; time?: 'local' | 'utc'; lang?: Lang; output?: 'json' | 'human';
 }
 export interface Credential {
   token: string; base_url: string; scopes: string[]; expires_at: string;
@@ -54,7 +55,7 @@ function validateProfile(value: string): string {
 }
 
 export function validateConfigValue(key: string, value: string): string {
-  const allowed: Record<string, string[]> = { env: ['prod', 'dev'], time: ['local', 'utc'], lang: ['ko', 'en'], output: ['json', 'human'] };
+  const allowed: Record<string, readonly string[]> = { env: ['prod', 'dev'], time: ['local', 'utc'], lang: SUPPORTED_LANGS, output: ['json', 'human'] };
   if (key === 'base_url') return validateBaseUrl(value);
   if (!Object.hasOwn(allowed, key) || !allowed[key]?.includes(value)) throw new CliError('설정 키·값을 확인하세요. env, base_url, time, lang, output만 지원합니다.');
   return value;
@@ -117,7 +118,7 @@ export class ConfigStore {
     const time = options.time ?? config.time ?? 'local';
     if (!['local', 'utc'].includes(time)) throw new CliError('--time은 local 또는 utc여야 합니다.');
     const lang = this.env.CLACK_LANG ?? config.lang ?? 'ko';
-    if (!['ko', 'en'].includes(lang)) throw new CliError('언어는 ko 또는 en이어야 합니다.');
+    if (!isSupportedLang(lang)) throw new CliError('언어는 ko, en 또는 ja이어야 합니다.');
     return { profile, baseUrl, token, credential, tokenFromEnv: Boolean(envToken), lang,
       options: { ...options, time, json: options.json ?? config.output === 'json' } };
   }
